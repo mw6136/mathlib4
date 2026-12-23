@@ -116,6 +116,15 @@ theorem integral_exp_mul_Iic {a : ℝ} (ha : 0 < a) (c : ℝ) :
   simpa [neg_mul, ← mul_neg, integral_comp_neg_Ioi (f := fun x : ℝ ↦ Real.exp (a * x))]
     using integral_exp_mul_Ioi (a := -a) (by simpa) (-c)
 
+/-- **The Laplace transform of `cos (b * t)`.** For `0 < a` and every real `b`,
+$`\int_0^\infty \cos(b t)\, e^{-a t}\, dt = \frac{a}{a^2 + b^2}`. -/
+theorem Real.integral_cos_mul_mul_exp_neg_mul_Ioi {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    ∫ t in Ioi (0 : ℝ), cos (b * t) * exp (-(a * t)) = a / (a ^ 2 + b ^ 2) := by
+  have h : (-a + b * Complex.I).re < 0 := by simpa using ha
+  have := integral_re (integrableOn_exp_mul_complex_Ioi h 0)
+  rw [integral_exp_mul_complex_Ioi h 0] at this
+  simpa [Complex.exp_re, Complex.div_re, Complex.normSq_apply, sq, mul_comm] using this
+
 /-- If `-m < c`, then `(fun t : ℝ ↦ (t + m) ^ a)` is integrable on `(c, ∞)` for all `a < -1`. -/
 theorem integrableOn_add_rpow_Ioi_of_lt {a c m : ℝ} (ha : a < -1) (hc : -m < c) :
     IntegrableOn (fun (x : ℝ) ↦ (x + m) ^ a) (Ioi c) := by
