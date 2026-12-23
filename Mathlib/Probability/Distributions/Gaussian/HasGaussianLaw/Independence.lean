@@ -371,6 +371,20 @@ lemma HasGaussianLaw.indepFun_of_covariance_eq_zero {X Y : Ω → ℝ}
     simp [Function.comp_def, ← toDual_symm_apply, covariance_mul_const_right,
       covariance_mul_const_left, h]
 
+/-- If `(X, Y)` is Gaussian and $`c \, \mathrm{Var}(X) = \mathrm{Cov}(X, Y)`, then `X` and
+$`Y - c X` are independent. If $`\mathrm{Var}(X) \ne 0`, then
+$`c = \mathrm{Cov}(X, Y) / \mathrm{Var}(X)` is the slope of the linear regression of `Y` on `X`. -/
+lemma HasGaussianLaw.indepFun_sub_mul {X Y : Ω → ℝ} (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P)
+    {c : ℝ} (hc : c * Var[X; P] = cov[X, Y; P]) :
+    X ⟂ᵢ[P] fun ω ↦ Y ω - c * X ω := by
+  have := hXY.isProbabilityMeasure
+  have hX := hXY.fst.memLp_two
+  refine HasGaussianLaw.indepFun_of_covariance_eq_zero (hXY.map_fun <|
+    (ContinuousLinearMap.fst ℝ ℝ ℝ).prod
+      (ContinuousLinearMap.snd ℝ ℝ ℝ - c • ContinuousLinearMap.fst ℝ ℝ ℝ)) ?_
+  rw [covariance_fun_sub_right hX hXY.snd.memLp_two (hX.const_mul c), covariance_const_mul_right,
+    covariance_self hX.aemeasurable, hc, sub_self]
+
 end IndepFun
 
 section AddSub
