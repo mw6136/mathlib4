@@ -48,6 +48,8 @@ For the next statements, `s` is a measurable set and `f` is differentiable on `s
     `∫ x in f '' s, g x ∂μ = ∫ x in s, |(f' x).det| • g (f x) ∂μ`.
 * `integrableOn_image_iff_integrableOn_abs_det_fderiv_smul`: for `g : E → F`, the function `g` is
   integrable on `f '' s` if and only if `|(f' x).det| • g (f x)` is integrable on `s`.
+* `map_withDensity_abs_det_fderiv_mul`: for `g : E → ℝ≥0∞`, the pushforward under `f` of the
+  measure on `s` with density `|(f' x).det| * g (f x)` is the measure on `f '' s` with density `g`.
 
 ## Implementation
 
@@ -1253,6 +1255,49 @@ lemma _root_.MeasurableEquiv.withDensity_ofReal_map_symm_apply_eq_integral_abs_d
   rw [MeasurableEquiv.map_symm,
     MeasurableEmbedding.withDensity_ofReal_comap_apply_eq_integral_abs_det_fderiv_mul μ hs
       f.measurableEmbedding hg hg_int hf']
+
+/-- Change of variable formula for measures with a density: if a function `f` is injective and
+differentiable on a measurable set `s`, then the pushforward under `f` of the measure on `s` with
+density `|(f' x).det| * g (f x)` is the measure on `f '' s` with density `g`.
+In probabilistic terms: if a random variable `X` has the first measure as its law, then the law
+of `f ∘ X` is the second one. -/
+theorem map_withDensity_abs_det_fderiv_mul (hs : MeasurableSet s)
+    (hf' : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x) (hf : InjOn f s) (g : E → ℝ≥0∞) :
+    ((μ.restrict s).withDensity fun x ↦ ENNReal.ofReal |(f' x).det| * g (f x)).map f =
+      (μ.restrict (f '' s)).withDensity g := by
+  have hcont : ContinuousOn f s := fun x hx ↦ (hf' x hx).continuousWithinAt
+  ext t ht
+  have hts : MeasurableSet (f ⁻¹' t ∩ s) := by
+    have := hs.subtype_image (hcont.domRestrict.measurable ht)
+    rwa [domRestrict_eq, preimage_comp, Subtype.image_preimage_coe, inter_comm] at this
+  rw [map_apply_of_aemeasurable ((hcont.aemeasurable hs).mono_ac
+      (withDensity_absolutelyContinuous _ _)) ht, withDensity_apply', restrict_restrict' hs,
+    ← lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hts
+      (fun x hx ↦ (hf' x hx.2).mono inter_subset_right) (hf.mono inter_subset_right),
+    image_preimage_inter, withDensity_apply _ ht, restrict_restrict ht]
+
+/-- Change of variable formula for measures with a density: if a function `f` is injective and
+differentiable, then the pullback under `f` of the measure with density `g` is the measure with
+density `|(f' x).det| * g (f x)`. -/
+theorem comap_withDensity_eq_withDensity_abs_det_fderiv_mul (hf' : ∀ x, HasFDerivAt f (f' x) x)
+    (hf : Function.Injective f) (g : E → ℝ≥0∞) :
+    (μ.withDensity g).comap f = μ.withDensity fun x ↦ ENNReal.ofReal |(f' x).det| * g (f x) := by
+  have himage (s : Set E) (hs : MeasurableSet s) : MeasurableSet (f '' s) :=
+    measurable_image_of_fderivWithin hs (fun x _ ↦ (hf' x).hasFDerivWithinAt) hf.injOn
+  ext s hs
+  rw [comap_apply f hf himage _ hs, withDensity_apply _ (himage s hs), withDensity_apply _ hs,
+    lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hs (fun x _ ↦ (hf' x).hasFDerivWithinAt)
+      hf.injOn]
+
+/-- Change of variable formula for measures with a density: if a measurable equivalence `f` is
+differentiable, then the pushforward under `f.symm` of the measure with density `g` is the measure
+with density `|(f' x).det| * g (f x)`. In probabilistic terms, if a random variable `X` has
+density `g`, then `f.symm ∘ X` has density `|(f' x).det| * g (f x)`. -/
+theorem _root_.MeasurableEquiv.map_symm_withDensity_eq_withDensity_abs_det_fderiv_mul
+    (f : E ≃ᵐ E) (hf' : ∀ x, HasFDerivAt f (f' x) x) (g : E → ℝ≥0∞) :
+    (μ.withDensity g).map f.symm = μ.withDensity fun x ↦ ENNReal.ofReal |(f' x).det| * g (f x) := by
+  rw [MeasurableEquiv.map_symm,
+    comap_withDensity_eq_withDensity_abs_det_fderiv_mul μ hf' f.injective]
 
 end withDensity
 
